@@ -1,18 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Logout Successful</title>
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
-    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logged Out | LIX Symptom AI</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
 </head>
 <body class="auth-page">
-    <main class="auth-card">
-        <div class="icon">✅</div>
-        <h1>Successfully Logged Out</h1>
-        <p>Thank you for using the AI Symptom Checker. Stay healthy!</p>
-        <a href="{% url 'login' %}" class="button">Login Again</a>
-    </main>
+  <main class="auth-container">
+    <section class="auth-card auth-card--centered">
+      <div class="lix-orb orb-badge" aria-hidden="true"></div>
+      <h1>Signed out safely</h1>
+      <p>Thank you for using LIX Health Assistant. Stay healthy and take care.</p>
+      <div class="auth-actions">
+        <a href="{% url 'login' %}" class="button">Log In Again</a>
+      </div>
+    </section>
+  </main>
 </body>
 </html>

@@ -2,16 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>AI Disease Bot | Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | LIX Symptom AI</title>
   {% load static %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}">
-  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=3">
 </head>
-<body class="auth-page auth-page--login">
+<body class="auth-page">
   <main class="auth-container">
     <section class="auth-card">
-      <h2>Login🧠</h2>
+      <div class="auth-header">
+        <div class="lix-orb orb-badge" aria-hidden="true"></div>
+        <p class="auth-eyebrow">LIX Health Assistant</p>
+        <h1>Welcome back</h1>
+        <p class="auth-subtitle">Sign in to continue your symptom check and voice sessions.</p>
+      </div>
+
       {% if messages %}
         <ul class="message-list">
           {% for message in messages %}
@@ -19,14 +25,18 @@
           {% endfor %}
         </ul>
       {% endif %}
-      <form method="post" novalidate>
+
+      <form method="post" action="{% url 'login' %}">
         {% csrf_token %}
         {{ form.non_field_errors }}
         {{ form.as_p }}
         <button type="submit">Log In</button>
       </form>
-      <p class="links"><a href="{% url 'password_reset' %}">Forgot Password?</a></p>
-      <p class="links">Don't have an account? <a href="{% url 'register' %}">Sign Up</a></p>
+
+      <div class="auth-links">
+        <a href="{% url 'password_reset' %}">Forgot password?</a>
+        <span>New here? <a href="{% url 'register' %}">Create an account</a></span>
+      </div>
     </section>
   </main>
 </body>

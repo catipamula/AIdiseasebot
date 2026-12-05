@@ -1,4 +1,5 @@
 import os
+from django.conf import settings
 from django.core.asgi import get_asgi_application
 from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler
 from channels.routing import ProtocolTypeRouter, URLRouter
@@ -7,8 +8,10 @@ import chatbot.routing
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'symptom_checker.settings')
 
+django_asgi_app = get_asgi_application()
+
 application = ProtocolTypeRouter({
-    "http": get_asgi_application(),
+    "http": django_asgi_app,
     "websocket": AuthMiddlewareStack(
         URLRouter(
             chatbot.routing.websocket_urlpatterns
@@ -16,6 +19,5 @@ application = ProtocolTypeRouter({
     ),
 })
 
-# Serve development static assets when the application is launched directly
-# through Daphne. Production deployments should serve static files separately.
-application = ASGIStaticFilesHandler(application)
+if settings.DEBUG:
+    application = ASGIStaticFilesHandler(application)

@@ -1,1 +1,35 @@
+services:
+  - type: web
+    name: ai-disease-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+    startCommand: daphne -b 0.0.0.0 -p $PORT symptom_checker.asgi:application
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-disease-bot-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: "gemini-3.8-flash"
+      - key: HF_TOKEN
+        sync: false
+      - key: HF_TEXT_MODEL
+        value: "meta-llama/Llama-3.2-3B-Instruct"
+      - key: HF_VISION_MODEL
+        value: "Qwen/Qwen3-VL-8B-Instruct"
 
+databases:
+  - name: ai-disease-bot-db
+    plan: free
+    databaseName: aidiseasebot
+    user: aidiseasebot

@@ -1,22 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Register</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account | LIX Symptom AI</title>
   {% load static %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}">
-  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=3">
 </head>
 <body class="auth-page">
-  <main class="auth-card">
-    <h2>Create Your Account</h2>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {{ form.non_field_errors }}
-      {{ form.as_p }}
-      <button type="submit">Sign Up</button>
-    </form>
-    <p>Already have an account? <a href="{% url 'login' %}">Login</a></p>
+  <main class="auth-container">
+    <section class="auth-card">
+      <div class="auth-header">
+        <div class="lix-orb orb-badge" aria-hidden="true"></div>
+        <p class="auth-eyebrow">LIX Health Assistant</p>
+        <h1>Create your account</h1>
+        <p class="auth-subtitle">Private symptom guidance with text and voice support.</p>
+      </div>
+
+      <form method="post" action="{% url 'register' %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.as_p }}
+        <button type="submit">Sign Up</button>
+      </form>
+
+      <div class="auth-links">
+        <span>Already have an account? <a href="{% url 'login' %}">Log in</a></span>
+      </div>
+    </section>
   </main>
 </body>
 </html>

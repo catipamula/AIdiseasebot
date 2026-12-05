@@ -2,310 +2,379 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Symptom Checker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Symptom AI | Health Assistant</title>
   {% load static %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}">
-  <link rel="stylesheet" href="{% static 'css/chat.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/chat.css' %}?v=4">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <div>
-        <div class="brand">
-          <div class="brand-icon">🧠</div>
-          <div>
-            <h2>DiseaseBot</h2>
-            <p>AI symptom assistant</p>
+  <dialog class="Drawer" id="drawer" aria-label="Conversation history">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet">
+        <div class="drawer-main">
+          <div class="drawer-header">
+            <div class="drawer-brand">
+              <div class="lix-orb drawer-brand-orb" aria-hidden="true"></div>
+              <div>
+                <h2>Symptom AI</h2>
+                <p>Health &amp; guidance assistant</p>
+              </div>
+            </div>
+            <button id="drawerCloseBtn" class="icon-circle-btn" type="button" aria-label="Close menu" autofocus>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
           </div>
-        </div>
 
-        <button class="new-chat-btn" id="newChatBtn" type="button">＋ New chat</button>
+          <button class="new-chat-pill" id="newChatBtn" type="button">+ New chat</button>
 
-        <div class="sidebar-section">
-          <div class="sidebar-section-title">Recent conversations</div>
-          <div class="search-box">
-            <input id="searchConversations" type="text" placeholder="Search chats" />
-          </div>
+          <input id="searchConversations" class="drawer-search" type="search" placeholder="Search conversations..." aria-label="Search conversations" />
+
+          <div class="drawer-section-label">Recent chats</div>
           <div id="conversationList" class="conversation-list"></div>
         </div>
-      </div>
 
-      <div class="sidebar-footer">
-        <div class="profile-pill">
-          <div class="avatar">{{ user.username|slice:':1'|upper }}</div>
-          <div>
-            <strong>{{ user.username }}</strong>
-            <small>Signed in</small>
+        <div class="drawer-footer">
+          <div class="profile-pill">
+            <div class="avatar-circle">{{ user.username|slice:':1'|upper }}</div>
+            <div>
+              <strong>{{ user.username }}</strong>
+              <small>Signed in</small>
+            </div>
           </div>
-        </div>
-        <form method="post" action="{% url 'logout' %}" class="logout-form">
-          {% csrf_token %}
-          <button type="submit" class="logout-btn">Logout</button>
-        </form>
-      </div>
-    </aside>
-
-    <div class="main-panel">
-      <header class="topbar">
-        <button class="menu-toggle" id="sidebarToggle" type="button">☰</button>
-        <div class="topbar-title">
-          <div class="title-badge">AI</div>
-          <div>
-            <h1>Symptom Checker</h1>
-            <p>Ask about symptoms and get tailored guidance</p>
-          </div>
-        </div>
-      </header>
-
-      <main class="chat-stage">
-        <div class="chat-panel">
-          <div id="messages" class="messages"></div>
-          <div id="typingIndicator" class="typing-indicator" hidden>
-            <span></span><span></span><span></span>
-          </div>
-          <form id="composer" class="composer">
-            <textarea id="messageInput" placeholder="Describe your symptoms or concerns..."></textarea>
-            <button id="sendButton" type="submit">Send</button>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">Log out</button>
           </form>
         </div>
-      </main>
+      </nav>
     </div>
+  </dialog>
+
+  <div class="lix-app" id="lixApp" data-username="{{ user.username|escapejs }}" data-server-gemini="{{ has_server_gemini|yesno:'true,false' }}">
+    <header class="lix-topbar">
+      <button id="drawerOpenBtn" class="icon-circle-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+
+      <div class="topbar-center">
+        <h1 class="topbar-title-text" id="topbarTitle">Symptom AI</h1>
+        <div class="topbar-status">
+          <span class="status-dot" id="connectionDot" aria-hidden="true"></span>
+          <span id="connectionText">Ready</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="topbarActionBtn" class="icon-circle-btn" type="button" aria-label="Start new chat" title="New chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M12 11v6M9 14h6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="lix-stage" id="dropZone">
+      <!-- Welcome View matching reference UI -->
+      <section class="welcome-view" id="welcomeView" aria-label="Welcome">
+        <div class="welcome-hero-row">
+          <div class="welcome-copy">
+            <p class="welcome-greeting">Hi {{ user.username }}, good to see you!</p>
+            <h2 class="welcome-headline">How can I assist you today?</h2>
+          </div>
+          <div class="lix-orb welcome-orb" aria-hidden="true"></div>
+        </div>
+
+        <div class="prompt-pills-row">
+          <button type="button" class="prompt-pill" data-prompt="I have fever, body ache, and sore throat since yesterday.">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>
+            <span>Symptom Check</span>
+          </button>
+
+          <button type="button" class="prompt-pill" data-prompt="What tablets, precautions, and home remedies help with migraine headache?">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>Medicine &amp; Care</span>
+          </button>
+
+          <button type="button" class="prompt-pill" data-prompt="What foods should I eat and avoid during stomach upset and acidity?">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+            <span>Diet &amp; Recovery</span>
+          </button>
+
+          <button type="button" class="prompt-pill" data-action="voice">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            <span>Voice Check-In</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Chat Thread -->
+      <section class="chat-thread-wrap" id="chatThreadWrap" hidden aria-label="Conversation">
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <div id="typingIndicator" class="typing-indicator" hidden>
+          <div class="lix-orb bot-avatar-orb" aria-hidden="true"></div>
+          <div class="typing-bubble">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Composer Dock -->
+      <div class="composer-dock">
+        <div id="micToast" class="mic-toast" role="status" hidden></div>
+
+        <div id="symptomChipsBar" class="symptom-chips-bar" hidden>
+          <button type="button" class="symptom-chip" data-symptom="mild fever and chills">Fever &amp; chills</button>
+          <button type="button" class="symptom-chip" data-symptom="dry cough and sore throat">Dry cough</button>
+          <button type="button" class="symptom-chip" data-symptom="headache and dizziness">Headache</button>
+          <button type="button" class="symptom-chip" data-symptom="stomach ache and nausea">Stomach upset</button>
+          <button type="button" class="symptom-chip" data-symptom="seasonal allergy and sneezing">Allergies</button>
+        </div>
+
+        <!-- Hidden file pickers -->
+        <input id="anyFileInput" type="file" accept="image/*,.pdf,.txt,.csv,.md,.json,.docx,.log" multiple hidden />
+        <input id="imageFileInput" type="file" accept="image/*" multiple hidden />
+        <input id="docFileInput" type="file" accept=".pdf,.txt,.csv,.md,.json,.docx,.log" multiple hidden />
+
+        <!-- Popover menu triggered by + / Tools -->
+        <div class="plus-menu-anchor">
+          <div id="plusMenu" class="plus-menu" role="menu" aria-label="Add attachments or symptoms" hidden>
+            <button type="button" class="plus-menu-item" id="menuUploadImages" role="menuitem">
+              <span class="plus-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </span>
+              <span>
+                <strong>Add images</strong>
+                <small>Photos, medicine strips, lab shots</small>
+              </span>
+            </button>
+
+            <button type="button" class="plus-menu-item" id="menuUploadDocs" role="menuitem">
+              <span class="plus-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+              </span>
+              <span>
+                <strong>Add documents</strong>
+                <small>PDF, DOCX, TXT, CSV reports</small>
+              </span>
+            </button>
+
+            <button type="button" class="plus-menu-item" id="menuQuickSymptoms" role="menuitem">
+              <span class="plus-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></svg>
+              </span>
+              <span>
+                <strong>Quick symptoms</strong>
+                <small>Insert common symptom tags</small>
+              </span>
+            </button>
+
+            <button type="button" class="plus-menu-item" id="menuGeminiKey" role="menuitem">
+              <span class="plus-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              </span>
+              <span>
+                <strong>Gemini API Key</strong>
+                <small>Connect or switch AI provider</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <form id="composerForm" class="composer-card">
+          <div id="attachmentStrip" class="attachment-strip" hidden aria-label="Pending attachments"></div>
+
+          <div class="composer-input-row">
+            <span class="composer-sparkle" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2l2.1 6.4L20.5 10l-6.4 1.6L12 18l-2.1-6.4L3.5 10l6.4-1.6L12 2zm7 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/></svg>
+            </span>
+            <textarea
+              id="messageInput"
+              class="composer-input"
+              rows="1"
+              placeholder="Ask about symptoms, attach photos or reports..."
+              aria-label="Describe your symptoms"
+            ></textarea>
+          </div>
+
+          <div class="composer-mid-row">
+            <label class="toggle-wrap" title="Read AI responses aloud automatically">
+              <input type="checkbox" id="autoSpeakToggle" class="toggle-checkbox visually-hidden" />
+              <span class="toggle-switch" aria-hidden="true"></span>
+              <span class="toggle-label">Auto-Speak</span>
+              <span class="pro-badge">AI</span>
+            </label>
+
+            <div class="composer-right-tools">
+              <button
+                type="button"
+                id="voiceModeToolbarBtn"
+                class="tool-icon-btn"
+                aria-label="Open full-screen voice mode"
+                title="Voice mode"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v0M8 8v8M12 5v14M16 8v8M20 12v0"/></svg>
+              </button>
+
+              <button
+                type="button"
+                id="micInlineBtn"
+                class="tool-icon-btn"
+                aria-label="Dictate with microphone"
+                aria-pressed="false"
+                title="Mic dictation"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+              </button>
+
+              <button id="sendButton" class="send-circle-btn" type="submit" aria-label="Send message">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="composer-footer-strip">
+            <button
+              type="button"
+              id="plusMenuBtn"
+              class="footer-action-btn"
+              aria-label="Add images, documents, or symptom tags"
+              aria-expanded="false"
+              aria-controls="plusMenu"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Tools</span>
+            </button>
+
+            <span class="footer-divider" aria-hidden="true"></span>
+
+            <button type="button" id="attachFilesBtn" class="footer-action-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              <span>Attach Files</span>
+            </button>
+
+            <span class="footer-divider" aria-hidden="true"></span>
+
+            <button type="button" id="symptomsQuickBtn" class="footer-action-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              <span>Symptoms</span>
+            </button>
+
+            <span class="footer-divider" aria-hidden="true"></span>
+
+            <button type="button" id="providerOpenBtn" class="footer-action-btn" aria-haspopup="dialog" aria-controls="providerDialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              <span>Gemini Key</span>
+              <span id="providerBadge" class="provider-pill-badge">Auto</span>
+            </button>
+          </div>
+        </form>
+
+        <button type="button" class="composer-bottom-bar" id="voiceModeOpenBtn">
+          <span>Enable Hands-Free Voice &amp; Multimedia Check</span>
+          <span class="bottom-bar-right">
+            <span class="mini-pill-tag">Mic + Vision</span>
+            <span aria-hidden="true">›</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Voice Mode Overlay -->
+      <section class="voice-mode" id="voiceModeOverlay" hidden aria-label="Voice assistant">
+        <p class="voice-subtitle" id="voiceSubtitle">Say it — I'll take notes</p>
+
+        <div class="voice-orb-stage" id="voiceOrb">
+          <div class="voice-orb-halo" aria-hidden="true"></div>
+          <button
+            type="button"
+            id="voiceOrbBtn"
+            class="lix-orb voice-orb-main"
+            aria-label="Tap orb to send or toggle listening"
+          ></button>
+        </div>
+
+        <div class="voice-transcript-box" aria-live="polite">
+          <span class="voice-transcript-final" id="voiceTranscriptFinal"></span>
+          <span class="voice-transcript-interim" id="voiceTranscriptInterim"></span>
+        </div>
+
+        <div class="voice-controls">
+          <button
+            type="button"
+            id="voiceSendBtn"
+            class="icon-circle-btn"
+            aria-label="Send spoken transcript"
+            title="Send transcript"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+
+          <div class="voice-mic-ring" id="voiceMicRing">
+            <button
+              type="button"
+              id="voiceMicBtn"
+              class="voice-mic-btn"
+              aria-label="Toggle microphone"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="voiceCloseBtn"
+            class="icon-circle-btn"
+            aria-label="Exit voice mode"
+            title="Close voice mode"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </section>
+      <!-- Gemini API Key & Provider Switcher Dialog -->
+      <dialog class="ProviderDialog" id="providerDialog" aria-labelledby="providerDialogTitle">
+        <div class="provider-dialog-card">
+          <div class="provider-dialog-head">
+            <div>
+              <h2 id="providerDialogTitle">AI Provider &amp; Gemini Key</h2>
+              <p>Use Google Gemini (<code>gemini-3.8-flash</code>) as an alternate provider.</p>
+            </div>
+            <button type="button" id="providerCloseBtn" class="icon-circle-btn" aria-label="Close provider settings" autofocus>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="provider-segment" role="radiogroup" aria-label="Select AI provider">
+            <button type="button" class="provider-opt" data-provider="auto" aria-checked="true">Auto</button>
+            <button type="button" class="provider-opt" data-provider="gemini" aria-checked="false">Gemini API</button>
+            <button type="button" class="provider-opt" data-provider="huggingface" aria-checked="false">Hugging Face</button>
+          </div>
+
+          <div class="provider-field">
+            <label for="geminiKeyInput">Gemini API Key (Google AI Studio)</label>
+            <div class="provider-key-row">
+              <input
+                id="geminiKeyInput"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Paste AIza... Gemini API key"
+              />
+              <button type="button" id="toggleGeminiKeyBtn" class="provider-eye-btn">Show</button>
+            </div>
+            <p class="provider-hint" id="providerStatusNote">
+              Saved only in this browser. Used for text and image analysis with Gemini.
+            </p>
+          </div>
+
+          <div class="provider-dialog-actions">
+            <button type="button" id="clearGeminiBtn" class="provider-btn-ghost">Clear Key</button>
+            <button type="button" id="saveGeminiBtn" class="provider-btn-primary">Save &amp; Connect</button>
+          </div>
+        </div>
+      </dialog>
+    </main>
   </div>
 
-  <script>
-    const currentUser = '{{ user.username|escapejs }}';
-    const storageKey = 'diseasebot_conversations_' + currentUser;
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const chatSocket = new WebSocket(protocol + '://' + window.location.host + '/ws/chat/');
-
-    const state = {
-      conversations: [],
-      activeConversationId: null,
-      pending: false
-    };
-
-    const conversationList = document.getElementById('conversationList');
-    const messagesContainer = document.getElementById('messages');
-    const searchInput = document.getElementById('searchConversations');
-    const messageInput = document.getElementById('messageInput');
-    const composer = document.getElementById('composer');
-    const typingIndicator = document.getElementById('typingIndicator');
-    const sendButton = document.getElementById('sendButton');
-    const sidebarToggle = document.getElementById('sidebarToggle');
-    const sidebar = document.getElementById('sidebar');
-    const newChatBtn = document.getElementById('newChatBtn');
-
-    function createConversation(title = 'New chat') {
-      return {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-        title: title,
-        updatedAt: Date.now(),
-        messages: []
-      };
-    }
-
-    function saveConversations() {
-      localStorage.setItem(storageKey, JSON.stringify(state.conversations));
-    }
-
-    function loadConversations() {
-      try {
-        const stored = JSON.parse(localStorage.getItem(storageKey)) || [];
-        state.conversations = stored;
-      } catch (error) {
-        state.conversations = [];
-      }
-
-      if (!state.conversations.length) {
-        const conversation = createConversation();
-        state.conversations.push(conversation);
-        saveConversations();
-      }
-
-      state.activeConversationId = state.conversations[0].id;
-      render();
-    }
-
-    function getActiveConversation() {
-      return state.conversations.find((conversation) => conversation.id === state.activeConversationId) || state.conversations[0];
-    }
-
-    function setActiveConversation(id) {
-      state.activeConversationId = id;
-      render();
-    }
-
-    function updateConversationTimestamp(conversation) {
-      conversation.updatedAt = Date.now();
-    }
-
-    function appendMessage(sender, content, conversation = getActiveConversation()) {
-      if (!conversation) return;
-
-      const message = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-        sender: sender,
-        content: content
-      };
-
-      conversation.messages.push(message);
-      updateConversationTimestamp(conversation);
-
-      if (sender === 'user' && conversation.title === 'New chat') {
-        const trimmed = content.trim();
-        conversation.title = trimmed.length > 40 ? `${trimmed.slice(0, 37)}...` : trimmed;
-      }
-
-      saveConversations();
-      render();
-    }
-
-    function renderConversations() {
-      const query = searchInput.value.trim().toLowerCase();
-      const filtered = state.conversations
-        .filter((conversation) => {
-          const haystack = `${conversation.title} ${conversation.messages.map((message) => message.content).join(' ')}`.toLowerCase();
-          return haystack.includes(query);
-        })
-        .sort((a, b) => b.updatedAt - a.updatedAt);
-
-      conversationList.innerHTML = '';
-
-      if (!filtered.length) {
-        conversationList.innerHTML = '<div class="conversation-item"><strong>No matches</strong><small>Try a different search</small></div>';
-        return;
-      }
-
-      filtered.forEach((conversation) => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = `conversation-item${conversation.id === state.activeConversationId ? ' active' : ''}`;
-        item.innerHTML = `<strong>${conversation.title}</strong><small>${conversation.messages.length ? conversation.messages[conversation.messages.length - 1].content.slice(0, 60) : 'New conversation'}</small>`;
-        item.addEventListener('click', () => {
-          setActiveConversation(conversation.id);
-          if (window.innerWidth <= 900) {
-            sidebar.classList.remove('open');
-          }
-        });
-        conversationList.appendChild(item);
-      });
-    }
-
-    function renderMessages() {
-      const conversation = getActiveConversation();
-      messagesContainer.innerHTML = '';
-
-      if (!conversation.messages.length) {
-        messagesContainer.innerHTML = '<div class="empty-state"><div><h3>Start a fresh conversation</h3><p>Describe your symptoms and I will help you with guidance.</p></div></div>';
-        return;
-      }
-
-      conversation.messages.forEach((message) => {
-        const row = document.createElement('div');
-        row.className = `message-row ${message.sender}`;
-
-        const avatar = document.createElement('div');
-        avatar.className = 'avatar-bubble';
-        avatar.textContent = message.sender === 'user' ? 'You' : 'AI';
-
-        const bubble = document.createElement('div');
-        bubble.className = 'bubble';
-        bubble.textContent = message.content;
-
-        row.appendChild(message.sender === 'user' ? bubble : avatar);
-        row.appendChild(message.sender === 'user' ? avatar : bubble);
-
-        messagesContainer.appendChild(row);
-      });
-    }
-
-    function scrollToBottom() {
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    }
-
-    function render() {
-      renderConversations();
-      renderMessages();
-      window.requestAnimationFrame(scrollToBottom);
-      if (state.pending) {
-        typingIndicator.style.display = 'flex';
-      } else {
-        typingIndicator.style.display = 'none';
-      }
-    }
-
-    function sendMessage() {
-      const message = messageInput.value.trim();
-      if (!message || state.pending) return;
-
-      const conversation = getActiveConversation();
-      appendMessage('user', message, conversation);
-      state.pending = true;
-      render();
-      sendButton.disabled = true;
-      messageInput.value = '';
-      messageInput.focus();
-      chatSocket.send(JSON.stringify({ message: message }));
-    }
-
-    composer.addEventListener('submit', (event) => {
-      event.preventDefault();
-      sendMessage();
-    });
-
-    messageInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage();
-      }
-    });
-
-    searchInput.addEventListener('input', renderConversations);
-
-    newChatBtn.addEventListener('click', () => {
-      const conversation = createConversation();
-      state.conversations.unshift(conversation);
-      state.activeConversationId = conversation.id;
-      saveConversations();
-      render();
-      if (window.innerWidth <= 900) {
-        sidebar.classList.remove('open');
-      }
-    });
-
-    sidebarToggle.addEventListener('click', () => {
-      sidebar.classList.toggle('open');
-    });
-
-    chatSocket.onopen = () => {
-      console.log('WebSocket connected');
-    };
-
-    chatSocket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      const conversation = getActiveConversation();
-      if (conversation) {
-        appendMessage('bot', data.message, conversation);
-      }
-      state.pending = false;
-      sendButton.disabled = false;
-      render();
-    };
-
-    chatSocket.onerror = (event) => {
-      console.error('WebSocket error:', event);
-      state.pending = false;
-      sendButton.disabled = false;
-      render();
-    };
-
-    chatSocket.onclose = () => {
-      console.warn('WebSocket closed');
-    };
-
-    loadConversations();
-    messageInput.focus();
-  </script>
+  <script src="{% static 'js/chat.js' %}?v=4"></script>
 </body>
 </html>

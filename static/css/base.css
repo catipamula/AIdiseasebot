@@ -1,26 +1,141 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 
 :root {
-  --color-primary: #4f46e5;
-  --color-primary-dark: #4338ca;
+  color-scheme: light;
+  --bg-base: #ffffff;
+  --bg-subtle: #f8fafd;
+  --bg-glow-1: rgba(56, 189, 248, 0.14);
+  --bg-glow-2: rgba(37, 99, 235, 0.08);
+  --surface: rgba(255, 255, 255, 0.96);
+  --surface-solid: #ffffff;
+  --surface-muted: #f3f4f6;
+  --border-subtle: #e5e7eb;
+  --border-dashed: #d1d5db;
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --text-tertiary: #9ca3af;
+  --accent-blue: #2563eb;
+  --accent-blue-hover: #1d4ed8;
+  --accent-cyan: #0ea5e9;
+  --accent-sky: #38bdf8;
+  --accent-soft: #eff6ff;
   --color-success: #15803d;
-  --color-danger: #b91c1c;
-  --color-text: #172033;
-  --color-muted: #64748b;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-border: #e2e8f0;
-  --shadow-card: 0 20px 45px rgba(15, 23, 42, 0.1);
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
-  color: var(--color-text);
+  --color-danger: #dc2626;
+  --shadow-soft: 0 14px 40px rgba(15, 23, 42, 0.07);
+  --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.05);
+  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 9999px;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary);
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-body { margin: 0; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 84% 14%, var(--bg-glow-1) 0%, transparent 38%),
+    radial-gradient(circle at 18% 88%, var(--bg-glow-2) 0%, transparent 42%),
+    var(--bg-base);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
 
-button, input, textarea, select { font: inherit; }
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
 
-a { color: var(--color-primary); }
+a {
+  color: var(--accent-blue);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 
-:focus-visible { outline: 3px solid rgba(79, 70, 229, 0.35); outline-offset: 2px; }
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 3px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Electric Blue-Cyan 3D Sphere Orb */
+.lix-orb {
+  position: relative;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 68% 30%, #7dd3fc 0%, rgba(56, 189, 248, 0.92) 24%, rgba(14, 165, 233, 0.85) 48%, rgba(29, 78, 216, 0.95) 80%, #1e3a8a 100%);
+  box-shadow:
+    inset -6px -10px 22px rgba(30, 58, 138, 0.45),
+    inset 6px 6px 18px rgba(186, 230, 253, 0.55),
+    0 14px 36px rgba(37, 99, 235, 0.28);
+  overflow: hidden;
+}
+
+.lix-orb::before,
+.lix-orb::after {
+  content: "";
+  position: absolute;
+  inset: -16%;
+  border-radius: 46% 54% 50% 50% / 50% 44% 56% 50%;
+  pointer-events: none;
+}
+
+.lix-orb::before {
+  background: radial-gradient(circle at 70% 28%, rgba(224, 242, 254, 0.55), rgba(56, 189, 248, 0.14) 55%, transparent 72%);
+}
+
+.lix-orb::after {
+  inset: -10%;
+  background: radial-gradient(circle at 26% 76%, rgba(37, 99, 235, 0.45), transparent 64%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lix-orb::before {
+    animation: orb-drift-a 8s ease-in-out infinite alternate;
+  }
+
+  .lix-orb::after {
+    animation: orb-drift-b 10s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes orb-drift-a {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  to {
+    transform: rotate(28deg) scale(1.06);
+  }
+}
+
+@keyframes orb-drift-b {
+  from {
+    transform: rotate(0deg) scale(1.03);
+  }
+  to {
+    transform: rotate(-32deg) scale(0.97);
+  }
+}

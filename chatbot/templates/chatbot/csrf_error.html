@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Session Refreshed | LIX Health AI</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-container">
+    <section class="auth-card auth-card--centered">
+      <div class="orb-badge" aria-hidden="true"></div>
+      <h1>Security Token Expired</h1>
+      <p>Your session token expired or came from an older browser tab. We have issued a fresh token — continue below.</p>
+      {% if reason %}
+        <p class="csrf-reason">{{ reason }}</p>
+      {% endif %}
+      <div class="auth-actions">
+        <a href="{{ request.path|default:'/' }}" class="button">Reload Page</a>
+        <a href="{% url 'login' %}" class="button button--ghost">Back to Login</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
