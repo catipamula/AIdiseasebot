@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Symptom AI | Health Assistant</title>
   {% load static %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=4">
-  <link rel="stylesheet" href="{% static 'css/chat.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/chat.css' %}?v=5">
 </head>
 <body>
   <dialog class="Drawer" id="drawer" aria-label="Conversation history">
@@ -51,7 +51,7 @@
     </div>
   </dialog>
 
-  <div class="lix-app" id="lixApp" data-username="{{ user.username|escapejs }}" data-server-gemini="{{ has_server_gemini|yesno:'true,false' }}">
+  <div class="lix-app" id="lixApp" data-username="{{ user.username|escapejs }}">
     <header class="lix-topbar">
       <button id="drawerOpenBtn" class="icon-circle-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
@@ -166,16 +166,6 @@
                 <small>Insert common symptom tags</small>
               </span>
             </button>
-
-            <button type="button" class="plus-menu-item" id="menuGeminiKey" role="menuitem">
-              <span class="plus-menu-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-              </span>
-              <span>
-                <strong>Gemini API Key</strong>
-                <small>Connect or switch AI provider</small>
-              </span>
-            </button>
           </div>
         </div>
 
@@ -257,14 +247,6 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
               <span>Symptoms</span>
             </button>
-
-            <span class="footer-divider" aria-hidden="true"></span>
-
-            <button type="button" id="providerOpenBtn" class="footer-action-btn" aria-haspopup="dialog" aria-controls="providerDialog">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-              <span>Gemini Key</span>
-              <span id="providerBadge" class="provider-pill-badge">Auto</span>
-            </button>
           </div>
         </form>
 
@@ -330,51 +312,9 @@
           </button>
         </div>
       </section>
-      <!-- Gemini API Key & Provider Switcher Dialog -->
-      <dialog class="ProviderDialog" id="providerDialog" aria-labelledby="providerDialogTitle">
-        <div class="provider-dialog-card">
-          <div class="provider-dialog-head">
-            <div>
-              <h2 id="providerDialogTitle">AI Provider &amp; Gemini Key</h2>
-              <p>Use Google Gemini (<code>gemini-3.8-flash</code>) as an alternate provider.</p>
-            </div>
-            <button type="button" id="providerCloseBtn" class="icon-circle-btn" aria-label="Close provider settings" autofocus>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-            </button>
-          </div>
-
-          <div class="provider-segment" role="radiogroup" aria-label="Select AI provider">
-            <button type="button" class="provider-opt" data-provider="auto" aria-checked="true">Auto</button>
-            <button type="button" class="provider-opt" data-provider="gemini" aria-checked="false">Gemini API</button>
-            <button type="button" class="provider-opt" data-provider="huggingface" aria-checked="false">Hugging Face</button>
-          </div>
-
-          <div class="provider-field">
-            <label for="geminiKeyInput">Gemini API Key (Google AI Studio)</label>
-            <div class="provider-key-row">
-              <input
-                id="geminiKeyInput"
-                type="password"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="Paste AIza... Gemini API key"
-              />
-              <button type="button" id="toggleGeminiKeyBtn" class="provider-eye-btn">Show</button>
-            </div>
-            <p class="provider-hint" id="providerStatusNote">
-              Saved only in this browser. Used for text and image analysis with Gemini.
-            </p>
-          </div>
-
-          <div class="provider-dialog-actions">
-            <button type="button" id="clearGeminiBtn" class="provider-btn-ghost">Clear Key</button>
-            <button type="button" id="saveGeminiBtn" class="provider-btn-primary">Save &amp; Connect</button>
-          </div>
-        </div>
-      </dialog>
     </main>
   </div>
 
-  <script src="{% static 'js/chat.js' %}?v=4"></script>
+  <script src="{% static 'js/chat.js' %}?v=5"></script>
 </body>
 </html>

@@ -1780,3 +1780,24 @@ button,
     max-height: 76px;
   }
 }
+
+@media (max-width: 360px) {
+  .footer-divider {
+    display: none;
+  }
+
+  .composer-footer-strip {
+    gap: 4px;
+  }
+
+  .footer-action-btn {
+    padding: 6px 8px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .lix-app {
+    max-width: 1040px;
+  }
+}

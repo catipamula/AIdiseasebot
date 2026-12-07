@@ -40,6 +40,11 @@ class CustomUserCreationForm(UserCreationForm):
 
 
 @never_cache
+def landing_view(request):
+    return render(request, "chatbot/landing.html")
+
+
+@never_cache
 @ensure_csrf_cookie
 def register_view(request):
     if request.user.is_authenticated:

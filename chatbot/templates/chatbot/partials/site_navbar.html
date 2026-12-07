@@ -1,0 +1,60 @@
+<header class="site-header" id="siteHeader">
+  <div class="header-inner" id="headerInner">
+    <a class="site-logo" href="{% url 'landing' %}">
+      <span class="lix-orb site-logo-orb" aria-hidden="true"></span>
+      <span class="site-logo-text">
+        <strong>Symptom AI</strong>
+        <small>LIX Health Assistant</small>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <button
+        class="menu-button"
+        id="siteMenuButton"
+        type="button"
+        popovertarget="site-menu"
+        popovertargetaction="toggle"
+        aria-controls="site-menu"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h12" />
+        </svg>
+        <span>Menu</span>
+      </button>
+
+      <ul id="site-menu" class="site-menu" popover="auto">
+        <li>
+          <a
+            class="nav-link"
+            href="{% url 'landing' %}#overview"
+            {% if active_page == 'home' %}aria-current="page"{% endif %}
+          >Overview</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{% url 'landing' %}#for-patients">For Patients</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{% url 'landing' %}#for-doctors">For Doctors</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{% url 'landing' %}#how-it-works">How It Works</a>
+        </li>
+        <li class="nav-auth-item">
+          <a
+            class="nav-btn nav-btn--ghost"
+            href="{% url 'login' %}"
+            {% if active_page == 'login' %}aria-current="page"{% endif %}
+          >Log In</a>
+        </li>
+        <li class="nav-auth-item">
+          <a
+            class="nav-btn nav-btn--primary"
+            href="{% url 'register' %}"
+            {% if active_page == 'register' %}aria-current="page"{% endif %}
+          >Sign Up</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>

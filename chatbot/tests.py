@@ -12,6 +12,16 @@ from .ai_service import TEXT_MODEL, VISION_MODEL, extract_document_text, generat
 
 
 class AuthenticationFlowTests(TestCase):
+    def test_landing_page_shows_overview_without_login_form(self):
+        response = self.client.get(reverse('landing'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="siteHeader"')
+        self.assertContains(response, 'id="for-patients"')
+        self.assertContains(response, 'id="for-doctors"')
+        self.assertContains(response, reverse('login'))
+        self.assertContains(response, reverse('register'))
+        self.assertNotContains(response, 'name="password"')
+
     def test_chat_requires_login(self):
         response = self.client.get(reverse('chat'))
         self.assertEqual(response.status_code, 302)
@@ -89,9 +99,10 @@ class AuthenticationFlowTests(TestCase):
         self.assertContains(resp, 'id="voiceMicBtn"')
         self.assertContains(resp, 'id="plusMenuBtn"')
         self.assertContains(resp, 'id="attachFilesBtn"')
-        self.assertContains(resp, 'id="providerOpenBtn"')
-        self.assertContains(resp, 'id="providerDialog"')
-        self.assertContains(resp, 'id="geminiKeyInput"')
+        self.assertNotContains(resp, 'id="providerOpenBtn"')
+        self.assertNotContains(resp, 'id="providerDialog"')
+        self.assertNotContains(resp, 'id="geminiKeyInput"')
+        self.assertNotContains(resp, 'id="menuGeminiKey"')
         self.assertContains(resp, 'id="imageFileInput"')
         self.assertContains(resp, 'id="docFileInput"')
         self.assertContains(resp, 'viewport-fit=cover')
@@ -148,8 +159,9 @@ class AIServiceModelTests(TestCase):
         self.assertEqual(TEXT_MODEL, 'meta-llama/Llama-3.2-3B-Instruct')
         self.assertEqual(VISION_MODEL, 'Qwen/Qwen3-VL-8B-Instruct')
 
+    @patch('chatbot.ai_service._try_free_external_provider', return_value=None)
     @patch('chatbot.ai_service._get_hf_client')
-    def test_falls_back_when_primary_model_not_supported(self, mock_get_client):
+    def test_falls_back_when_primary_model_not_supported(self, mock_get_client, _mock_ext):
         mock_client = MagicMock()
         mock_client.chat.completions.create.side_effect = [
             Exception("{'code': 'model_not_supported', 'message': 'not supported by any provider'}"),
@@ -161,8 +173,9 @@ class AIServiceModelTests(TestCase):
         self.assertIn('Fallback worked.', reply)
         self.assertEqual(mock_client.chat.completions.create.call_count, 2)
 
+    @patch('chatbot.ai_service._try_free_external_provider', return_value=None)
     @patch('chatbot.ai_service._get_hf_client')
-    def test_402_payment_required_shows_actionable_notice(self, mock_get_client):
+    def test_402_payment_required_shows_actionable_notice(self, mock_get_client, _mock_ext):
         mock_client = MagicMock()
         mock_client.chat.completions.create.side_effect = Exception("402 Payment Required: Purchase pre-paid credits")
         mock_get_client.return_value = mock_client
@@ -208,6 +221,58 @@ class AIServiceModelTests(TestCase):
         self.assertEqual(kwargs['model'], 'gemini-3.8-flash')
         self.assertEqual(kwargs['input'][1]['type'], 'image')
         self.assertEqual(kwargs['input'][1]['mime_type'], 'image/jpeg')
+
+    @patch('chatbot.ai_service._get_gemini_client')
+    def test_gemini_falls_back_on_503_service_unavailable(self, mock_gemini_client):
+        mock_client = MagicMock()
+        mock_client.interactions.create.side_effect = [
+            Exception("503 service_unavailable: gemini-3.8-flash is currently experiencing high demand"),
+            SimpleNamespace(output_text='Description:\n- Recovered via fallback model.'),
+        ]
+        mock_gemini_client.return_value = mock_client
+
+        reply = generate_medical_reply_sync(
+            'mild fever',
+            provider='gemini',
+            gemini_api_key='AIza_test_key',
+        )
+        self.assertIn('Recovered via fallback model.', reply)
+        self.assertEqual(mock_client.interactions.create.call_count, 2)
+        self.assertEqual(mock_client.interactions.create.call_args_list[1].kwargs['model'], 'gemini-3.5-flash-lite')
+
+    @patch('chatbot.ai_service._get_gemini_client')
+    def test_cleans_intro_outro_and_asterisk_marks_from_reply(self, mock_gemini_client):
+        mock_client = MagicMock()
+        mock_client.interactions.create.return_value = SimpleNamespace(
+            output_text=(
+                "Hello! I understand you are not feeling well.\n"
+                "Here is some helpful information regarding your symptoms:\n"
+                "**Description:**\n"
+                "* Viral infection causing fever.\n"
+                "Tablets:\n"
+                "**Paracetamol:** Helps reduce fever.\n"
+                "*Please note: Always consult a doctor.*\n"
+                "Natural Home Remedies:\n"
+                "- Gargle with warm salt water.\n"
+                "I hope you feel better soon! Please let me know if you have any other questions."
+            )
+        )
+        mock_gemini_client.return_value = mock_client
+
+        reply = generate_medical_reply_sync(
+            'fever and cold',
+            provider='gemini',
+            gemini_api_key='AIza_test_key',
+        )
+        self.assertTrue(reply.startswith('Description:'))
+        self.assertNotIn('*', reply)
+        self.assertNotIn('Hello!', reply)
+        self.assertNotIn('hope you feel better', reply)
+        self.assertIn('- Viral infection causing fever.', reply)
+        self.assertIn('Paracetamol: Helps reduce fever.', reply)
+        self.assertIn('Important Note:', reply)
+        self.assertGreater(reply.index('Important Note:'), reply.index('Natural Home Remedies:'))
+        self.assertIn('- Always consult a doctor.', reply)
 
     @patch('chatbot.views.generate_medical_reply_sync', return_value='Description:\n- Ok via Gemini')
     def test_chat_api_forwards_provider_and_gemini_key(self, mock_generate):

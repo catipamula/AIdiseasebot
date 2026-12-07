@@ -3,9 +3,7 @@
   if (!root) return;
 
   const currentUser = root.dataset.username || "Guest";
-  const hasServerGemini = root.dataset.serverGemini === "true";
   const storageKey = `diseasebot_conversations_${currentUser}`;
-  const providerStorageKey = `diseasebot_provider_${currentUser}`;
   const protocol = window.location.protocol === "https:" ? "wss" : "ws";
   const wsUrl = `${protocol}://${window.location.host}/ws/chat/`;
 
@@ -55,22 +53,9 @@
   const menuUploadImages = document.getElementById("menuUploadImages");
   const menuUploadDocs = document.getElementById("menuUploadDocs");
   const menuQuickSymptoms = document.getElementById("menuQuickSymptoms");
-  const menuGeminiKey = document.getElementById("menuGeminiKey");
   const anyFileInput = document.getElementById("anyFileInput");
   const imageFileInput = document.getElementById("imageFileInput");
   const docFileInput = document.getElementById("docFileInput");
-
-  // Provider / Gemini Key Dialog DOM
-  const providerOpenBtn = document.getElementById("providerOpenBtn");
-  const providerBadge = document.getElementById("providerBadge");
-  const providerDialog = document.getElementById("providerDialog");
-  const providerCloseBtn = document.getElementById("providerCloseBtn");
-  const providerOpts = Array.from(document.querySelectorAll(".provider-opt"));
-  const geminiKeyInput = document.getElementById("geminiKeyInput");
-  const toggleGeminiKeyBtn = document.getElementById("toggleGeminiKeyBtn");
-  const providerStatusNote = document.getElementById("providerStatusNote");
-  const saveGeminiBtn = document.getElementById("saveGeminiBtn");
-  const clearGeminiBtn = document.getElementById("clearGeminiBtn");
 
   // Voice mode DOM
   const voiceModeOverlay = document.getElementById("voiceModeOverlay");
@@ -99,8 +84,6 @@
     interimTranscript: "",
     voiceStartAt: 0,
     audioSessionUrls: new Map(),
-    provider: "auto", // 'auto' | 'gemini' | 'huggingface'
-    geminiApiKey: "",
   };
 
   function getCookie(name) {
@@ -481,154 +464,6 @@
     symptomChipsBar.hidden = !symptomChipsBar.hidden;
   });
 
-  if (menuGeminiKey) {
-    menuGeminiKey.addEventListener("click", () => {
-      setPlusMenuOpen(false);
-      openProviderDialog();
-    });
-  }
-
-  // --- Provider / Gemini API Key Dialog ---
-  function updateProviderBadge() {
-    if (!providerBadge) return;
-    const usingGemini =
-      state.provider === "gemini" ||
-      (state.provider === "auto" && (Boolean(state.geminiApiKey) || hasServerGemini));
-
-    if (state.provider === "gemini" || (state.provider === "auto" && state.geminiApiKey)) {
-      providerBadge.textContent = "Gemini";
-      providerBadge.classList.add("is-gemini");
-    } else if (state.provider === "huggingface") {
-      providerBadge.textContent = "HF";
-      providerBadge.classList.remove("is-gemini");
-    } else if (hasServerGemini) {
-      providerBadge.textContent = "Gemini";
-      providerBadge.classList.add("is-gemini");
-    } else {
-      providerBadge.textContent = "Auto";
-      providerBadge.classList.remove("is-gemini");
-    }
-
-    if (providerStatusNote) {
-      if (state.geminiApiKey) {
-        providerStatusNote.textContent =
-          "Browser Gemini API key saved. Requests use Gemini 3.8 Flash.";
-      } else if (hasServerGemini) {
-        providerStatusNote.textContent =
-          "Server GEMINI_API_KEY is configured in .env. Optional override key above.";
-      } else if (usingGemini) {
-        providerStatusNote.textContent =
-          "Paste a Google AI Studio Gemini key above to activate Gemini.";
-      } else {
-        providerStatusNote.textContent =
-          "Saved only in this browser. Used for text and image analysis with Gemini.";
-      }
-    }
-  }
-
-  function syncProviderSegment(selected) {
-    providerOpts.forEach((btn) => {
-      btn.setAttribute("aria-checked", String(btn.dataset.provider === selected));
-    });
-  }
-
-  function loadProviderSettings() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(providerStorageKey) || "{}");
-      if (raw && typeof raw === "object") {
-        if (["auto", "gemini", "huggingface"].includes(raw.provider)) {
-          state.provider = raw.provider;
-        }
-        if (typeof raw.geminiApiKey === "string") {
-          state.geminiApiKey = raw.geminiApiKey;
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    syncProviderSegment(state.provider);
-    if (geminiKeyInput) geminiKeyInput.value = state.geminiApiKey;
-    updateProviderBadge();
-  }
-
-  function saveProviderSettings() {
-    try {
-      localStorage.setItem(
-        providerStorageKey,
-        JSON.stringify({
-          provider: state.provider,
-          geminiApiKey: state.geminiApiKey,
-        })
-      );
-    } catch {
-      // Ignore storage errors
-    }
-    syncProviderSegment(state.provider);
-    updateProviderBadge();
-  }
-
-  function openProviderDialog() {
-    if (!providerDialog) return;
-    syncProviderSegment(state.provider);
-    if (geminiKeyInput) geminiKeyInput.value = state.geminiApiKey;
-    updateProviderBadge();
-    if (!providerDialog.open) providerDialog.showModal();
-  }
-
-  if (providerOpenBtn) {
-    providerOpenBtn.addEventListener("click", openProviderDialog);
-  }
-  if (providerCloseBtn) {
-    providerCloseBtn.addEventListener("click", () => providerDialog.close());
-  }
-  if (providerDialog) {
-    providerDialog.addEventListener("click", (e) => {
-      if (e.target === providerDialog) providerDialog.close();
-    });
-  }
-
-  providerOpts.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.provider = btn.dataset.provider || "auto";
-      syncProviderSegment(state.provider);
-    });
-  });
-
-  if (toggleGeminiKeyBtn && geminiKeyInput) {
-    toggleGeminiKeyBtn.addEventListener("click", () => {
-      const showing = geminiKeyInput.type === "text";
-      geminiKeyInput.type = showing ? "password" : "text";
-      toggleGeminiKeyBtn.textContent = showing ? "Show" : "Hide";
-    });
-  }
-
-  if (saveGeminiBtn) {
-    saveGeminiBtn.addEventListener("click", () => {
-      const keyVal = (geminiKeyInput?.value || "").trim();
-      state.geminiApiKey = keyVal;
-      if (keyVal && state.provider === "auto") {
-        state.provider = "gemini";
-      }
-      saveProviderSettings();
-      providerDialog.close();
-      showToast(
-        state.provider === "gemini" || keyVal
-          ? "Gemini API settings saved."
-          : `Provider set to ${state.provider}.`
-      );
-    });
-  }
-
-  if (clearGeminiBtn) {
-    clearGeminiBtn.addEventListener("click", () => {
-      state.geminiApiKey = "";
-      state.provider = "auto";
-      if (geminiKeyInput) geminiKeyInput.value = "";
-      saveProviderSettings();
-      showToast("Saved Gemini key cleared.");
-    });
-  }
-
   anyFileInput.addEventListener("change", (e) => {
     addFiles(e.target.files);
     anyFileInput.value = "";
@@ -691,7 +526,9 @@
     };
 
     const headingRegex =
-      /^(Description|Tablets|Precautions|Recommended Foods|Foods to Avoid|Natural Home Remedies)\s*:\s*(.*)$/i;
+      /^(?:#+\s*)?(?:\*{1,2})?(Description|Tablets|Precautions|Recommended Foods|Foods to Avoid|Natural Home Remedies|Important Note)(?:\*{1,2})?\s*:\s*(.*)$/i;
+
+    const cleanPlainText = (value) => value.replace(/\*/g, "").trim();
 
     blocks.forEach((rawBlock) => {
       const lines = rawBlock
@@ -707,30 +544,35 @@
           h.className = "ai-section-title";
           h.textContent = headingMatch[1];
           container.appendChild(h);
-          if (headingMatch[2]) {
+          const remainder = cleanPlainText(headingMatch[2]);
+          if (remainder) {
             const p = document.createElement("p");
             p.className = "ai-paragraph";
-            p.textContent = headingMatch[2];
+            p.textContent = remainder;
             container.appendChild(p);
           }
           return;
         }
 
-        if (line.startsWith("- ") || line.startsWith("• ")) {
+        if (line.startsWith("- ") || line.startsWith("• ") || line.startsWith("* ")) {
+          const itemText = cleanPlainText(line.slice(2));
+          if (!itemText) return;
           if (!currentList) {
             currentList = document.createElement("ul");
             currentList.className = "ai-list";
           }
           const li = document.createElement("li");
-          li.textContent = line.slice(2).trim();
+          li.textContent = itemText;
           currentList.appendChild(li);
           return;
         }
 
+        const plain = cleanPlainText(line);
+        if (!plain) return;
         flushList();
         const p = document.createElement("p");
         p.className = "ai-paragraph";
-        p.textContent = line;
+        p.textContent = plain;
         container.appendChild(p);
       });
     });
@@ -1101,8 +943,6 @@
     const conversation = getActiveConversation();
     const payload = {
       message: text,
-      provider: state.provider,
-      geminiApiKey: state.geminiApiKey,
       attachments: attachments.map((att) => ({
         type: att.type,
         name: att.name,
@@ -1504,7 +1344,6 @@
   topbarActionBtn.addEventListener("click", startNewChat);
   searchInput.addEventListener("input", renderConversations);
 
-  loadProviderSettings();
   loadConversations();
   connectSocket();
 })();

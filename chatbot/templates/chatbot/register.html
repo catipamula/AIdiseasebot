@@ -2,33 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create Account | LIX Symptom AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Create Account | Symptom AI</title>
   {% load static %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=3">
-  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=4">
 </head>
-<body class="auth-page">
-  <main class="auth-container">
-    <section class="auth-card">
-      <div class="auth-header">
-        <div class="lix-orb orb-badge" aria-hidden="true"></div>
-        <p class="auth-eyebrow">LIX Health Assistant</p>
-        <h1>Create your account</h1>
-        <p class="auth-subtitle">Private symptom guidance with text and voice support.</p>
-      </div>
+<body class="auth-page site-shell">
+  {% include "chatbot/partials/site_navbar.html" with active_page="register" %}
 
-      <form method="post" action="{% url 'register' %}">
-        {% csrf_token %}
-        {{ form.non_field_errors }}
-        {{ form.as_p }}
-        <button type="submit">Sign Up</button>
-      </form>
+  <main class="auth-main">
+    <div class="auth-container">
+      <section class="auth-card">
+        <div class="auth-header">
+          <div class="lix-orb orb-badge" aria-hidden="true"></div>
+          <p class="auth-eyebrow">LIX Health Assistant</p>
+          <h1>Create your account</h1>
+          <p class="auth-subtitle">Private symptom guidance with text, voice, and medical report support.</p>
+        </div>
 
-      <div class="auth-links">
-        <span>Already have an account? <a href="{% url 'login' %}">Log in</a></span>
-      </div>
-    </section>
+        <form method="post" action="{% url 'register' %}">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          {{ form.as_p }}
+          <button type="submit">Sign Up</button>
+        </form>
+
+        <div class="auth-links">
+          <span>Already have an account? <a href="{% url 'login' %}">Log in</a></span>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <script defer src="{% static 'js/site-nav.js' %}?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Symptom AI | Smart Health Guidance for Patients &amp; Doctors</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}?v=2">
+</head>
+<body class="site-shell">
+  {% include "chatbot/partials/site_navbar.html" with active_page="home" %}
+
+  <main class="landing-main" id="landingView">
+    <section class="landing-section hero-grid" id="overview" aria-labelledby="heroHeading">
+      <div class="hero-copy">
+        <p class="hero-eyebrow">
+          <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+          <span>AI Health Guidance &amp; Symptom Assistant</span>
+        </p>
+
+        <h1 class="hero-title" id="heroHeading">
+          Clear symptom guidance built for <span class="hero-title-accent">patients &amp; doctors</span>.
+        </h1>
+
+        <p class="hero-subtitle">
+          Symptom AI turns everyday symptom descriptions, voice check-ins, and uploaded medical photos or reports
+          into structured, plain-language guidance—covering condition overview, exact over-the-counter tablet options,
+          precautions, diet advice, and natural home remedies.
+        </p>
+
+        <div class="hero-actions">
+          <a href="{% url 'register' %}" class="cta-btn cta-btn--primary">Get Started — Sign Up</a>
+          <a href="{% url 'login' %}" class="cta-btn cta-btn--secondary">Log In</a>
+        </div>
+
+        <ul class="hero-highlights" aria-label="Key capabilities">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>Direct OTC tablet names</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>Voice dictation &amp; Auto-Speak</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>Image, PDF &amp; DOCX reports</span>
+          </li>
+        </ul>
+      </div>
+
+      <aside class="hero-preview-card" aria-label="Sample structured guidance preview">
+        <div class="preview-head">
+          <div class="preview-brand">
+            <div class="lix-orb preview-orb" aria-hidden="true"></div>
+            <div>
+              <strong>Symptom AI Assistant</strong>
+              <span>Structured 7-Section Response</span>
+            </div>
+          </div>
+          <span class="preview-status">Live Format</span>
+        </div>
+
+        <div class="preview-user-query">
+          “I have had a mild fever and cold for the past two days.”
+        </div>
+
+        <div class="preview-sections">
+          <div class="preview-block">
+            <h3>Description</h3>
+            <p>Common viral upper respiratory symptoms where rest and hydration support recovery.</p>
+          </div>
+          <div class="preview-block">
+            <h3>Tablets</h3>
+            <ul>
+              <li>Paracetamol 500mg / Crocin — relieves fever and body aches.</li>
+              <li>Cetirizine 10mg / Zyrtec — reduces sneezing and runny nose.</li>
+            </ul>
+          </div>
+          <div class="preview-block">
+            <h3>Precautions &amp; Diet</h3>
+            <p>Monitor temperature, stay hydrated with warm broths, and avoid iced or oily foods.</p>
+          </div>
+          <div class="preview-block preview-block--note">
+            <h3>Important Note</h3>
+            <p>Always consult a doctor before taking any medicines or starting treatment.</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- For Patients & Doctors -->
+    <section class="landing-section" id="audience" aria-labelledby="audienceHeading">
+      <div class="section-head">
+        <p class="section-eyebrow">Who It Serves</p>
+        <h2 class="section-title" id="audienceHeading">Designed to support both everyday users and medical professionals</h2>
+        <p class="section-lead">
+          Whether you are checking symptoms at home or reviewing structured patient intake notes, Symptom AI keeps health
+          information readable, organized, and safety-focused.
+        </p>
+      </div>
+
+      <div class="audience-grid">
+        <article class="role-card" id="for-patients">
+          <div class="role-card-header">
+            <span class="role-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <div>
+              <h3>For Users &amp; Patients</h3>
+              <p>Fast, understandable care guidance</p>
+            </div>
+          </div>
+          <p class="role-summary">
+            Get immediate, plain-English explanations without sifting through confusing search results or medical jargon.
+          </p>
+          <ul class="role-list">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Clear condition descriptions, precautions, foods to eat, foods to avoid, and home remedies.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Specific over-the-counter tablet names and purposes so you know what each option relieves.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Hands-free voice mode, audio read-aloud, and easy uploads for lab reports or medicine strips.</span>
+            </li>
+          </ul>
+          <footer>
+            <a href="{% url 'register' %}" class="cta-btn cta-btn--primary">Create Patient Account</a>
+          </footer>
+        </article>
+
+        <article class="role-card role-card--doctor" id="for-doctors">
+          <div class="role-card-header">
+            <span class="role-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+            </span>
+            <div>
+              <h3>For Doctors &amp; Clinicians</h3>
+              <p>Structured triage &amp; patient education</p>
+            </div>
+          </div>
+          <p class="role-summary">
+            Review organized symptom summaries, attached documents, and patient-friendly care instructions in one predictable layout.
+          </p>
+          <ul class="role-list">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Uniform 7-part clinical summary format for rapid scanning across visits and follow-ups.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Supports PDF, DOCX, TXT, CSV reports and clinical photos for context-aware symptom review.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Built-in safety boundaries: never replaces a licensed physician and always closes with a doctor-consultation note.</span>
+            </li>
+          </ul>
+          <footer>
+            <a href="{% url 'login' %}" class="cta-btn cta-btn--secondary">Sign In to Workspace</a>
+          </footer>
+        </article>
+      </div>
+    </section>
+
+    <!-- Capabilities -->
+    <section class="landing-section" id="features" aria-labelledby="featuresHeading">
+      <div class="section-head">
+        <p class="section-eyebrow">Platform Capabilities</p>
+        <h2 class="section-title" id="featuresHeading">Everything needed for a modern symptom check experience</h2>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h3>Predictable Structure</h3>
+          <p>Every response follows a clean layout: Description, Tablets, Precautions, Recommended Foods, Foods to Avoid, Remedies, and Important Note.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+          </span>
+          <h3>Voice &amp; Auto-Speak</h3>
+          <p>Dictate symptoms inline or open full-screen voice mode with live transcripts and natural text-to-speech playback.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          </span>
+          <h3>Multimodal Uploads</h3>
+          <p>Attach skin photos, medicine strips, or PDF/DOCX/CSV lab reports to receive context-aware educational guidance.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <h3>Authenticated Access</h3>
+          <p>Protected user accounts with CSRF security, password recovery, and saved local conversation history per user.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="landing-section" id="how-it-works" aria-labelledby="howHeading">
+      <div class="section-head">
+        <p class="section-eyebrow">Simple Workflow</p>
+        <h2 class="section-title" id="howHeading">Start checking symptoms in three quick steps</h2>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num">01</span>
+          <h3>Sign Up or Log In</h3>
+          <p>Create your free account in seconds or sign in with your existing credentials from any phone, tablet, or desktop.</p>
+        </article>
+
+        <article class="step-card">
+          <span class="step-num">02</span>
+          <h3>Describe or Attach</h3>
+          <p>Type your symptoms, tap quick symptom chips, speak via microphone, or attach medical photos and documents.</p>
+        </article>
+
+        <article class="step-card">
+          <span class="step-num">03</span>
+          <h3>Review &amp; Consult</h3>
+          <p>Read or listen to the structured guidance, copy notes for your appointment, and consult a doctor before taking medicines.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="landing-section" aria-label="Get started">
+      <div class="cta-banner">
+        <div>
+          <h2>Ready to explore Symptom AI?</h2>
+          <p>Sign up for a new account or log in to start a private symptom and multimedia health check session.</p>
+        </div>
+        <div class="cta-banner-actions">
+          <a href="{% url 'register' %}" class="cta-btn cta-btn--primary">Sign Up Free</a>
+          <a href="{% url 'login' %}" class="cta-btn cta-btn--secondary">Log In</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Symptom AI &bull; Educational health guidance only — always consult a qualified doctor for medical decisions.</span>
+      <div class="site-footer-links">
+        <a href="#overview">Overview</a>
+        <a href="#for-patients">For Patients</a>
+        <a href="#for-doctors">For Doctors</a>
+        <a href="{% url 'login' %}">Log In</a>
+        <a href="{% url 'register' %}">Sign Up</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="{% static 'js/site-nav.js' %}?v=2"></script>
+</body>
+</html>

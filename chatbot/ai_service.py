@@ -22,6 +22,8 @@ FALLBACK_TEXT_MODELS = [
 VISION_MODEL = os.getenv("HF_VISION_MODEL", "Qwen/Qwen3-VL-8B-Instruct")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+GEMINI_FALLBACK_MODELS = [GEMINI_FALLBACK_MODEL, "gemini-3.1-flash-lite"]
+GEMINI_REQUEST_TIMEOUT_SECONDS = 15
 MAX_DOC_CHARS = 6000
 
 
@@ -31,7 +33,12 @@ def _get_hf_client() -> InferenceClient:
 
 
 def _get_gemini_client(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key)
+    sdk_config = getattr(getattr(client, "interactions", None), "sdk_configuration", None)
+    retry_config = getattr(sdk_config, "retry_config", None)
+    if retry_config is not None:
+        retry_config.strategy = "none"
+    return client
 
 
 def _extract_pdf_text(raw_bytes: bytes) -> str:
@@ -122,6 +129,114 @@ def _parse_data_url(data_url: str) -> tuple[str, str] | None:
     return mime_type, b64_data
 
 
+_SECTION_HEADING_RE = re.compile(
+    r"^(?:#+\s*)?(?:\*{1,2})?(Description|Tablets|Precautions|Recommended Foods|Foods to Avoid|Natural Home Remedies|Important Note)(?:\*{1,2})?\s*:\s*(.*)$",
+    re.IGNORECASE,
+)
+_CLOSING_FLUFF_RE = re.compile(
+    r"^(?:i hope you feel better|please let me know|let me know if you have|feel free to ask|wish(?:ing)? you|take care|get well soon)\b",
+    re.IGNORECASE,
+)
+_CONSULT_DOCTOR_NOTE_RE = re.compile(
+    r"^(?:-\s*)?(?:please note\s*:\s*|note\s*:\s*)?(?:always\s+)?consult\s+(?:a|your)\s+(?:doctor|physician|pharmacist|healthcare)\b",
+    re.IGNORECASE,
+)
+
+
+def _clean_structured_reply(text: str) -> str:
+    """Remove conversational intro/outro filler, markdown asterisks, and move doctor notes to Important Note at the end."""
+    raw_lines = text.replace("\r\n", "\n").split("\n")
+    cleaned_lines: list[str] = []
+    important_note_lines: list[str] = []
+    current_section = ""
+
+    for raw in raw_lines:
+        line = raw.strip()
+        if not line:
+            continue
+
+        heading_match = _SECTION_HEADING_RE.match(line)
+        if heading_match:
+            title = heading_match.group(1)
+            current_section = title.lower()
+            rest = heading_match.group(2).replace("*", "").strip()
+            if current_section == "important note":
+                if rest:
+                    important_note_lines.append(f"- {rest}" if not rest.startswith("- ") else rest)
+            else:
+                cleaned_lines.append(f"{title}:" if not rest else f"{title}: {rest}")
+            continue
+
+        # Convert markdown bullet prefixes ('* item', '• item') to '- item'
+        if line.startswith("* ") or line.startswith("• "):
+            line = "- " + line[2:].strip()
+
+        # Remove remaining markdown asterisks/bold/italic markers
+        line = line.replace("*", "").strip()
+        if line in ("-", "•"):
+            continue
+
+        if current_section == "important note":
+            important_note_lines.append(line if line.startswith("- ") else f"- {line}")
+            continue
+
+        if current_section == "tablets" and _CONSULT_DOCTOR_NOTE_RE.match(line):
+            note_text = line[2:].strip() if line.startswith("- ") else line
+            note_text = re.sub(r"^(?:please note|note)\s*:\s*", "", note_text, flags=re.IGNORECASE).strip()
+            if note_text:
+                important_note_lines.append(f"- {note_text}")
+            continue
+
+        cleaned_lines.append(line)
+
+    # Drop any conversational greeting/preamble before the first 'Description:' heading
+    for idx, line in enumerate(cleaned_lines):
+        if line.lower().startswith("description:"):
+            if idx > 0:
+                cleaned_lines = cleaned_lines[idx:]
+            break
+
+    # Drop trailing conversational sign-off lines
+    while cleaned_lines and not cleaned_lines[-1].startswith("- ") and _CLOSING_FLUFF_RE.match(cleaned_lines[-1]):
+        cleaned_lines.pop()
+
+    if important_note_lines:
+        # Deduplicate while preserving order
+        seen_notes: list[str] = []
+        for note in important_note_lines:
+            if note not in seen_notes:
+                seen_notes.append(note)
+        cleaned_lines.append("Important Note:")
+        cleaned_lines.extend(seen_notes)
+
+    return "\n\n".join(cleaned_lines)
+
+
+def _should_fallback_gemini(err: Exception) -> bool:
+    err_name = type(err).__name__.lower()
+    if "timeout" in err_name:
+        return True
+    msg = str(err).lower()
+    return any(
+        token in msg
+        for token in (
+            "not found",
+            "unsupported",
+            "404",
+            "503",
+            "service_unavailable",
+            "unavailable",
+            "high demand",
+            "overloaded",
+            "timed out",
+            "timeout",
+            "429",
+            "resource_exhausted",
+            "quota",
+        )
+    )
+
+
 def _call_gemini(
     api_key: str,
     system_message: str,
@@ -146,9 +261,11 @@ def _call_gemini(
     else:
         interaction_input = prompt
 
-    models_to_try = [GEMINI_MODEL]
-    if GEMINI_FALLBACK_MODEL not in models_to_try:
-        models_to_try.append(GEMINI_FALLBACK_MODEL)
+    primary_model = os.getenv("GEMINI_MODEL", GEMINI_MODEL).strip() or GEMINI_MODEL
+    models_to_try = [primary_model]
+    for fallback_model in GEMINI_FALLBACK_MODELS:
+        if fallback_model not in models_to_try:
+            models_to_try.append(fallback_model)
 
     last_err: Exception | None = None
     for model_id in models_to_try:
@@ -157,15 +274,15 @@ def _call_gemini(
                 model=model_id,
                 input=interaction_input,
                 system_instruction=system_message,
+                timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
             )
             text = (interaction.output_text or "").strip()
             if text:
-                return text.replace("\n", "\n\n")
+                return _clean_structured_reply(text)
             raise RuntimeError("Gemini returned an empty response.")
         except Exception as err:
             last_err = err
-            msg = str(err).lower()
-            if "not found" in msg or "unsupported" in msg or "404" in msg:
+            if _should_fallback_gemini(err):
                 continue
             raise
 
@@ -198,7 +315,7 @@ def _call_openai_compatible(
     resp = requests.post(url, headers=headers, json=payload, timeout=45)
     resp.raise_for_status()
     data = resp.json()
-    return data["choices"][0]["message"]["content"].replace("\n", "\n\n")
+    return _clean_structured_reply(data["choices"][0]["message"]["content"])
 
 
 def _try_free_external_provider(
@@ -262,7 +379,7 @@ def _call_text_with_fallback(client: InferenceClient, system_message: str, promp
                 max_tokens=750,
                 temperature=0.3,
             )
-            return response.choices[0].message.content.replace("\n", "\n\n")
+            return _clean_structured_reply(response.choices[0].message.content)
         except Exception as err:
             last_error = err
             if _is_model_unsupported_error(str(err)):
@@ -280,22 +397,22 @@ def _format_api_error(err: Exception, provider: str = "auto") -> str:
     if "api_key_invalid" in lowered or "api key not valid" in lowered:
         return (
             "⚠️ The Gemini API key appears invalid.\n\n"
-            "Click **Gemini Key** in the toolbar to update your key (from Google AI Studio) or check `GEMINI_API_KEY` in `.env`."
+            "Please check `GEMINI_API_KEY` in `.env`."
         )
     if "401" in err_text or "unauthorized" in lowered:
         return (
             "⚠️ API authentication failed (401 Unauthorized).\n\n"
-            "Please update your API key (click **Gemini Key** in the toolbar to switch to Gemini, or update `HF_TOKEN` in `.env`)."
+            "Please check `GEMINI_API_KEY` or `HF_TOKEN` in `.env`."
         )
     if "402" in err_text or "payment required" in lowered or "pre-paid credits" in lowered:
         return (
             "⚠️ Hugging Face free monthly Inference Provider credits are exhausted on this `HF_TOKEN` (402 Payment Required).\n\n"
-            "Click **Gemini Key** below the message box to connect with your free Gemini API key, or configure `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, or `OLLAMA_MODEL` in `.env`."
+            "To continue using completely free models without paying, configure `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, or `OLLAMA_MODEL` in `.env`."
         )
     if "429" in err_text or "quota" in lowered or "rate limit" in lowered:
         return (
             "⚠️ Rate limit or free-tier quota reached for this API key.\n\n"
-            "Please wait a moment and try again, or switch providers via **Gemini Key**."
+            "Please wait a moment and try again, or switch providers in `.env`."
         )
     return (
         "⚠️ AI service temporarily unavailable.\n\n"
@@ -347,14 +464,18 @@ A user reports the following symptoms, question, or attached medical files:
 
 {effective_input}{docs_context}
 
-Respond in the following format:
+Rules:
+- Start directly with "Description:" and do NOT include any greeting, introduction, or closing remarks.
+- Use plain text only. Do NOT use asterisks (*), bold (**), italics, or markdown headings (#).
+- Use the exact section titles below, with concise "- " bullet points under each section.
 
 Description:
-- Explain the condition or findings in simple language.
+- Explain the condition or findings in simple language (2-3 concise bullets).
 
 Tablets:
-- Mention common medicines and their purpose.
-- Advise consulting a doctor before taking medicines.
+- Suggest 2-4 exact, widely known over-the-counter tablet names (include generic + common brand/strength, e.g., Paracetamol 500mg / Crocin, Cetirizine 10mg / Zyrtec, Pantoprazole 40mg / Pan 40) and state what each tablet relieves.
+- Never write generic drug categories (such as "antihistamines", "decongestants", "painkillers", "antacids", or "cough syrups") and do not group alternatives as "X or Y" — give the direct tablet name.
+- Do NOT include any doctor consultation note inside Tablets.
 
 Precautions:
 - List important precautions.
@@ -367,12 +488,15 @@ Foods to Avoid:
 
 Natural Home Remedies:
 - List home remedies if applicable.
+
+Important Note:
+- Always consult a doctor before taking any medicines or starting treatment.
 """
 
     system_message = (
-        "You are a professional, friendly medical assistant. "
-        "Never claim to be a doctor. "
-        "Always provide safe and educational information."
+        "You are a concise, professional medical information assistant. "
+        "Never claim to be a doctor and never add conversational filler, greetings, or sign-offs. "
+        "Respond in plain text without markdown asterisks (*) using only the requested sections."
     )
 
     try:
@@ -390,7 +514,7 @@ Natural Home Remedies:
             if not resolved_gemini_key:
                 return (
                     "⚠️ No Gemini API key configured.\n\n"
-                    "Click **Gemini Key** in the toolbar to paste your Google AI Studio API key, or add `GEMINI_API_KEY` to `.env`."
+                    "Please add `GEMINI_API_KEY` to `.env`."
                 )
             return _call_gemini(resolved_gemini_key, system_message, prompt, image_urls)
 
@@ -414,7 +538,7 @@ Natural Home Remedies:
                     max_tokens=750,
                     temperature=0.3,
                 )
-                return response.choices[0].message.content.replace("\n", "\n\n")
+                return _clean_structured_reply(response.choices[0].message.content)
             except Exception as vision_err:
                 if not _is_model_unsupported_error(str(vision_err)):
                     raise
